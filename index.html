@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Андервольт и разгон видеокарт</title>
+<link rel="artifact-thumbnail" href="thumb.png">
+<meta property="og:image" content="thumb.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a strict reference sheet, tables only
+   IDEA a hardware review's data appendix with a vendor switch, one block per GPU series
+   PICTURE the tables themselves, large and aligned
+   COLOUR white / graphite ground, ink; accent follows the vendor: NVIDIA green or Radeon red; memory vendor dots
+   TYPE Unbounded 600 for titles and series names, Manrope 500–800 for text and tabular figures
+   LAYOUT title + vendor switch; sticky bar with series (scroll-spy); per series two full-width tables with aligned first column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0d0f);--panel:light-dark(#f2f4f0,#14171a);--line:light-dark(#e0e4dd,#252a2f);--ink:light-dark(#0f1214,#eef1ea);--mute:light-dark(#5b636a,#9aa3ab);--nv:light-dark(#4b8500,#93d630);--rd:light-dark(#c4122f,#ff5a5f);--in:light-dark(#0068b5,#4cb4ff);--acc:var(--nv);--sam:#3d7bff;--mic:#f07a2a;--hyn:#a259e6;--ease:cubic-bezier(.2,.8,.2,1);--fd:Unbounded,"Manrope",system-ui,sans-serif;--ft:Manrope,system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+body[data-b=amd]{--acc:var(--rd)}body[data-b=intel]{--acc:var(--in)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 var(--ft);font-variant-numeric:tabular-nums;overflow-x:clip;transition:color .3s}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(5vw,16px)}
+
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:16px;padding-block:12px}
+.soc{display:flex;gap:4px;flex:none;margin-right:auto}
+.soc a{width:40px;height:40px;display:grid;place-items:center;border-radius:10px;color:var(--mute);transition:color .25s,background .25s,transform .25s var(--ease)}
+.soc a:hover{color:var(--c);background:var(--panel);transform:translateY(-1px)}
+.soc a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.soc svg{width:20px;height:20px;fill:currentColor}
+.links{display:flex;gap:6px;justify-content:flex-end;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth}
+.links::-webkit-scrollbar{display:none}
+.links button{flex:none;font:700 14px var(--ft);color:var(--ink);background:none;border:1px solid var(--line);border-radius:999px;padding:0 15px;min-height:40px;cursor:pointer;transition:background .25s,color .25s,border-color .25s}
+.links button:hover{border-color:var(--mute)}
+.links button[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+header{padding-block:clamp(32px,5vw,64px) clamp(8px,2vw,16px);display:flex;align-items:flex-end;justify-content:space-between;gap:24px 40px;flex-wrap:wrap}
+h1{font:500 clamp(28px,3.8vw,44px)/1.1 var(--fd);letter-spacing:-.02em;margin:0;text-wrap:balance;max-width:18ch}
+.seg{--k:0;position:relative;display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px;min-width:280px}
+.seg::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / 4);border-radius:10px;background:var(--bg);box-shadow:0 0 0 1px var(--line),0 2px 8px color-mix(in srgb,var(--ink) 8%,transparent);transition:transform .45s var(--ease)}
+.seg::before{transform:translateX(calc(var(--k) * 100%))}
+.seg button{position:relative;z-index:1;font:800 16px var(--ft);color:var(--mute);background:none;border:0;border-radius:10px;padding:0 18px;min-height:46px;white-space:nowrap;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:color .3s}
+.seg button[aria-pressed=true]{color:var(--ink)}
+.seg button i{width:10px;height:10px;border-radius:3px}
+.seg button[data-b=nvidia] i{background:var(--nv)}
+.seg button[data-b=amd] i{background:var(--rd)}
+.seg button[data-b=intel] i{background:var(--in)}
+.seg button[data-b=laptop] i{background:var(--nv);border-radius:50%}
+
+section{padding-block:clamp(28px,3.5vw,48px);border-bottom:1px solid var(--line)}
+section.in{animation:rise .55s var(--ease) both;animation-delay:calc(var(--i) * 70ms)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.sh{display:flex;align-items:baseline;gap:8px 18px;flex-wrap:wrap;margin-bottom:20px}
+h2{font:600 clamp(24px,2.9vw,36px)/1.05 var(--fd);letter-spacing:-.02em;margin:0;display:flex;align-items:center;gap:14px}
+h2::before{content:"";width:8px;height:.8em;background:var(--acc);border-radius:2px;transition:background .4s var(--ease)}
+.sh span{color:var(--mute);font-weight:600;font-size:16px}
+.sh span b{color:var(--ink);font-weight:800}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+h3{font:700 14px var(--ft);margin:0 0 8px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;font-weight:700;color:var(--mute);padding:9px 12px;border-bottom:2px solid var(--ink);white-space:nowrap}
+th:first-child{width:32%}
+td{padding:13px 12px;border-bottom:1px solid var(--line);font-size:17px;font-weight:600;white-space:nowrap;transition:background .2s}
+td:first-child{font-weight:800}
+th.n,td.n{text-align:right}
+td.hl{color:var(--acc);font-weight:800;transition:color .4s var(--ease)}
+tbody tr:hover td{background:var(--panel)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:9px;vertical-align:0}
+footer{padding-block:32px;color:var(--mute);font:600 14px var(--fd);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+footer .soc{margin:0}
+
+@media(max-width:860px){html{scroll-padding-top:124px}nav .wrap{flex-wrap:wrap;row-gap:6px;padding-block:6px 10px}.soc{width:100%;margin:0}.soc a{height:38px}.links{width:100%;justify-content:flex-start}th:first-child{width:auto}td{font-size:16px;padding:12px 8px}th{padding:8px}}
+@media(max-width:600px){
+ nav .wrap{gap:10px}
+ .soc{justify-content:space-between}
+ .soc a{width:44px}
+ .links{mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:20px}
+ header{align-items:stretch}
+ .seg{width:100%;min-width:0}
+ .seg button{padding:0 2px;font-size:13px;gap:5px;letter-spacing:-.01em}
+ .seg button i{width:8px;height:8px}
+ td{font-size:15px;padding:11px 6px}
+ th{padding:8px 6px;font-size:12px}
+}
+@media(max-width:760px){
+ .stack{display:block}.stack tbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));column-gap:32px}
+ .stack thead{display:none}
+ .stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}
+ .stack td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:3px 0;font-size:15px;white-space:normal;text-align:right;background:none!important}
+ .stack td::before{content:attr(data-l);color:var(--mute);font-weight:600;text-align:left}
+ .stack td:first-child{font-size:17px;padding-bottom:6px}
+ .stack td:first-child::before{content:none}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><div class="soc"><a href="https://t.me/SkidBoostPC" target="_blank" rel="noopener" aria-label="Telegram" title="Telegram" style="--c:#26A5E4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg></a><a href="https://www.youtube.com/channel/UCzVu2uzD1ZF0EMGkcogZv6A" target="_blank" rel="noopener" aria-label="YouTube" title="YouTube" style="--c:#FF0000"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></a><a href="https://boosty.to/skidonews" target="_blank" rel="noopener" aria-label="Boosty" title="Boosty" style="--c:#F15F2C"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.661 14.337 6.801 0h6.362L11.88 4.444l-.038.077-3.378 11.733h3.15c-1.321 3.289-2.35 5.867-3.086 7.733-5.816-.063-7.442-4.228-6.02-9.155M8.554 24l7.67-11.035h-3.25l2.83-7.073c4.852.508 7.137 4.33 5.791 8.952C20.16 19.81 14.344 24 8.68 24h-.127z"/></svg></a><a href="https://www.patreon.com/cw/ITskidON" target="_blank" rel="noopener" aria-label="Patreon" title="Patreon" style="--c:#FF424D"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.957 7.21c-.004-3.064-2.391-5.576-5.191-6.482-3.478-1.125-8.064-.962-11.384.604C2.357 3.231 1.093 7.391 1.046 11.54c-.039 3.411.302 12.396 5.369 12.46 3.765.047 4.326-4.804 6.068-7.141 1.24-1.662 2.836-2.132 4.801-2.618 3.376-.836 5.678-3.501 5.673-7.031Z"/></svg></a><a href="https://discord.gg/eSrxp2YGUC" target="_blank" rel="noopener" aria-label="Discord" title="Discord" style="--c:#5865F2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg></a></div><div class="links" id="links"></div></div></nav>
+<header class="wrap">
+  <h1>Андервольт и разгон памяти видеокарт</h1>
+  <div class="seg" role="group" aria-label="Производитель"><button type="button" data-b="nvidia" aria-pressed="true"><i></i>NVIDIA</button><button type="button" data-b="amd" aria-pressed="false"><i></i>AMD</button><button type="button" data-b="intel" aria-pressed="false"><i></i>Intel</button><button type="button" data-b="laptop" aria-pressed="false"><i></i>Ноутбуки</button></div>
+</header>
+<main class="wrap" id="main"></main>
+<footer class="wrap"><span>IT skid ON</span><div class="soc"><a href="https://t.me/SkidBoostPC" target="_blank" rel="noopener" aria-label="Telegram" title="Telegram" style="--c:#26A5E4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg></a><a href="https://www.youtube.com/channel/UCzVu2uzD1ZF0EMGkcogZv6A" target="_blank" rel="noopener" aria-label="YouTube" title="YouTube" style="--c:#FF0000"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></a><a href="https://boosty.to/skidonews" target="_blank" rel="noopener" aria-label="Boosty" title="Boosty" style="--c:#F15F2C"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.661 14.337 6.801 0h6.362L11.88 4.444l-.038.077-3.378 11.733h3.15c-1.321 3.289-2.35 5.867-3.086 7.733-5.816-.063-7.442-4.228-6.02-9.155M8.554 24l7.67-11.035h-3.25l2.83-7.073c4.852.508 7.137 4.33 5.791 8.952C20.16 19.81 14.344 24 8.68 24h-.127z"/></svg></a><a href="https://www.patreon.com/cw/ITskidON" target="_blank" rel="noopener" aria-label="Patreon" title="Patreon" style="--c:#FF424D"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.957 7.21c-.004-3.064-2.391-5.576-5.191-6.482-3.478-1.125-8.064-.962-11.384.604C2.357 3.231 1.093 7.391 1.046 11.54c-.039 3.411.302 12.396 5.369 12.46 3.765.047 4.326-4.804 6.068-7.141 1.24-1.662 2.836-2.132 4.801-2.618 3.376-.836 5.678-3.501 5.673-7.031Z"/></svg></a><a href="https://discord.gg/eSrxp2YGUC" target="_blank" rel="noopener" aria-label="Discord" title="Discord" style="--c:#5865F2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg></a></div></footer>
+<script>
+{
+const DATA = {
+ nvidia:{tool:"Afterburner",series:[
+ {id:"rtx50",t:"RTX 50",st:"сток <b>1040–1080</b> мВ",
+  uv:[["5060 / 5060 Ti","875–950","2650–2850"],["5070","875–925","2700–2950"],["5070 Ti","900–950","2800–3000"],["5080","900–975","2750–3000"],["5090","900–950","2800–2900"]],
+  mem:[["5060 / 5060 Ti / 5070","GDDR7","Samsung/Hynix","28","32–34","+2000 … +3000"],["5070 Ti / 5090","GDDR7","Samsung/Hynix","28","32–34","+2000 … +3000"],["5080","GDDR7","Samsung","30","33–35","+1500 … +2500"]]},
+ {id:"rtx40",t:"RTX 40",st:"сток <b>1050–1100</b> мВ",
+  uv:[["4060 / 4060 Ti","900–950","2600–2750"],["4070 / 4070 Super","900–950","2600–2800"],["4070 Ti / 4070 Ti Super","925–1000","2550–2750"],["4080 / 4080 Super","925–975","2650–2800"],["4090","900–950","2550–2750"]],
+  mem:[["4060","GDDR6","Hynix","17","19.0–20.0","+1000 … +1500"],["4060 Ti","GDDR6","Samsung","18","21.0–21.5","+1500 … +1750"],["4060 Ti","GDDR6","Hynix","18","20.0–20.5","+1000 … +1250"],["4070 – 4070 Ti Super","GDDR6X","Micron","21","23.0–24.0","+1000 … +1500"],["4080","GDDR6X","Micron","22.4","24.0–25.0","+800 … +1300"],["4080 Super","GDDR6X","Micron","23","24.5–25.5","+750 … +1250"],["4090","GDDR6X","Micron","21","23.0–24.0","+1000 … +1500"]]},
+ {id:"rtx30",t:"RTX 30",st:"сток <b>1050–1090</b> мВ",
+  uv:[["3050","850–925","1800–1900"],["3060","825–900","1800–1920"],["3060 Ti","850–925","1850–1920"],["3070 / 3070 Ti","850–900","1800–1930"],["3080 / 3080 Ti","825–875","1800–1930"],["3090 / 3090 Ti","800–875","1750–1900"]],
+  mem:[["3050","GDDR6","Samsung/Micron","14","15.8–17.0","+900 … +1500"],["3060 Ti / 3070","GDDR6","Samsung","14","16.0–16.8","+1000 … +1400"],["3060 Ti / 3070","GDDR6","Hynix","14","15.0–15.8","+500 … +900"],["3060","GDDR6","Samsung","15","16.5–17.5","+750 … +1250"],["3070 Ti – 3080 Ti","GDDR6X","Micron","19","20.0–21.0","+500 … +1000"],["3090","GDDR6X","Micron","19.5","20.5–21.0","+500 … +750"],["3090 Ti","GDDR6X","Micron","21","22.0–23.0","+500 … +1000"]]},
+ {id:"rtx20",t:"RTX 20",st:"сток <b>1040–1070</b> мВ",
+  uv:[["2060 / 2060 Super","850–925","1800–1900"],["2070 / 2070 Super","875–950","1850–1950"],["2080 / 2080 Super","875–950","1850–1950"],["2080 Ti","875–950","1800–1900"]],
+  mem:[["2060 – 2080 Ti","GDDR6","Samsung","14","15.5–16.5","+750 … +1250"],["2060 – 2080 Ti","GDDR6","Micron","14","15.2–16.0","+600 … +1000"],["2060 – 2080 Ti","GDDR6","Hynix","14","14.8–15.6","+400 … +800"],["2080 Super","GDDR6","Samsung","15.5","16.2–16.6","+350 … +550"]]},
+ {id:"gtx10",t:"GTX 10 / 16",st:"сток <b>1040–1090</b> мВ",
+  uv:[["1060 (все версии)","850–950","1830–1950"],["1070 / 1070 Ti","875–950","1850–1950"],["1080","900–975","1850–1950"],["1080 Ti","875–950","1850–1950"],["1660 / 1660 Super / Ti","850–925","1800–1900"]],
+  mem:[["1060 / 1070 / 1070 Ti","GDDR5","Samsung","8","9.0–9.6","+500 … +800"],["1060 / 1070","GDDR5","Micron","8","8.6–9.2","+300 … +600"],["1060","GDDR5","Hynix","8","8.6–9.0","+300 … +500"],["1060 (9 Гбит/с)","GDDR5","Samsung","9","9.5–10.0","+250 … +500"],["1060 GDDR5X","GDDR5X","Micron","8","10.5–11.5","+1250 … +1750"],["1080","GDDR5X","Micron","10","11.0–11.8","+500 … +900"],["1080 (11G) / 1080 Ti","GDDR5X","Micron","11","12.0–12.5","+500 … +750"],["1660","GDDR5","Micron","8","9.5–10.0","+750 … +1000"],["1660 Ti","GDDR6","Micron","12","14.5–15.5","+1250 … +1750"],["1660 Super","GDDR6","Micron","14","15.4–15.9","+700 … +950"]]}
+]},
+ amd:{tool:"Adrenalin, МГц",series:[
+ {id:"rx9000",t:"RX 9000",st:"смещение напряжения в <b>Adrenalin</b>",
+  uv:[["9060 XT","−40…−80","3000–3300"],["9070","−50…−100","2700–2950"],["9070 XT","−50…−100","3000–3200"]],
+  mem:[["9060 XT","GDDR6","Samsung/Hynix","20","21.6–22.0","2700–2750"],["9070 / 9070 XT","GDDR6","Samsung","20","21.6–22.4","2700–2800"],["9070 / 9070 XT","GDDR6","Hynix","20","21.2–22.0","2650–2750"]]},
+ {id:"rx7000",t:"RX 7000",st:"сток <b>1150–1200</b> мВ",
+  uv:[["7600 / 7600 XT","1050–1150","2750–2900"],["7700 XT / 7800 XT","1000–1100","2600–2700"],["7900 XT / 7900 XTX","1050–1100","2600–2900"]],
+  mem:[["7600","GDDR6","Samsung/Hynix","18","19.0–19.2","2350–2400"],["7600 XT","GDDR6","Samsung/Hynix","18","19.6–20.0","2450–2500"],["7700 XT","GDDR6","Samsung/Hynix","18","19.4–20.2","2425–2530"],["7800 XT","GDDR6","Samsung/Hynix","19.5","20.8–21.1","2600–2640"],["7900 XT / 7900 XTX","GDDR6","Samsung/Hynix","20","21.6–22.4","2700–2800"]]},
+ {id:"rx6000",t:"RX 6000",st:"сток <b>1150–1200</b> мВ",
+  uv:[["6600 / 6600 XT / 6650 XT","1100–1150","2550–2650"],["6700 XT / 6750 XT","1100–1150","2500–2600"],["6800","950–1050","2100–2200"],["6800 XT / 6900 XT","1050–1100","2300–2400"]],
+  mem:[["6600","GDDR6","Samsung/Hynix","14","15.0–15.2","1875–1900"],["6600 XT","GDDR6","Samsung/Hynix","16","16.8–17.2","2100–2150"],["6650 XT","GDDR6","Samsung","17.5","18.5–19.2","2300–2400"],["6700 XT","GDDR6","Samsung/Hynix","16","16.9–17.2","2110–2150"],["6800 / 6800 XT / 6900 XT","GDDR6","Samsung/Hynix","16","16.8–17.2","2100–2150"]]},
+ {id:"rx5000",t:"RX 5000",st:"сток <b>1025–1200</b> мВ",
+  uv:[["5600 XT","900–1000","1650–1750"],["5700","900–950","1650–1750"],["5700 XT","950–1050","1800–1950"]],
+  mem:[["5600 XT","GDDR6","Micron","14","14.4–14.9","900–930"],["5700","GDDR6","Samsung/Micron","14","14.4–14.9","900–930"],["5700 XT","GDDR6","Samsung/Micron","14","14.8–15.2","925–950"]]},
+ {id:"vega",t:"Vega",st:"сток <b>1200</b> мВ",
+  uv:[["Vega 56","975–1050","1500–1600"],["Vega 64","1000–1100","1520–1610"]],
+  mem:[["Vega 56","HBM2","Samsung","1.6","1.8–1.9","900–950"],["Vega 56","HBM2","Hynix","1.6","1.7–1.8","850–900"],["Vega 64","HBM2","Samsung","1.89","2.0–2.2","1000–1100"]]},
+ {id:"rx500",t:"RX 500",st:"сток <b>1150–1200</b> мВ",
+  uv:[["RX 570","950–1050","1200–1290"],["RX 580","1000–1100","1300–1380"],["RX 590","1050–1100","1500–1560"]],
+  mem:[["RX 570 / 580 8 ГБ","GDDR5","Samsung","8","8.8–9.0","2200–2250"],["RX 570 / 580 8 ГБ","GDDR5","Hynix","8","8.4–8.8","2100–2200"],["RX 570 / 580 8 ГБ","GDDR5","Micron","8","8.2–8.6","2050–2150"],["RX 590","GDDR5","Samsung/Micron","8","8.8–9.0","2200–2250"]]}
+]},
+ intel:{tool:null,series:[
+ {id:"arcb",t:"Arc B580 / B570",st:"отрицательного напряжения нет, только <b>лимит мощности</b>",uv:null,
+  mem:[["B580","GDDR6","Samsung","19","20.5–21.5"],["B570","GDDR6","Samsung","19","20.5–21.0"]]}
+]},
+ laptop:{tool:"Afterburner",series:[
+ {id:"m50",t:"RTX 50 Laptop",st:"частоты зависят от <b>TGP</b> ноутбука",
+  uv:[["5060 / 5070","850–925","2300–2600"],["5070 Ti","850–900","2200–2500"],["5080 / 5090","825–900","2000–2400"]],
+  mem:[["5060 / 5070","GDDR7","Samsung/Hynix","24","26–28","+1000 … +2000"],["5070 Ti – 5090","GDDR7","Samsung/Hynix","28","30–32","+1000 … +2000"]]},
+ {id:"m40",t:"RTX 40 Laptop",st:"частоты зависят от <b>TGP</b> ноутбука",
+  uv:[["4050 / 4060","850–925","2300–2600"],["4070","850–925","2250–2550"],["4080 / 4090","825–900","2100–2400"]],
+  mem:[["4050 – 4070","GDDR6","Samsung/Hynix","16","17.5–18.0","+750 … +1000"],["4080 / 4090","GDDR6","Samsung/Hynix","18","19.5–20.0","+750 … +1000"]]},
+ {id:"m30",t:"RTX 30 Laptop",st:"частоты зависят от <b>TGP</b> ноутбука",
+  uv:[["3050 / 3050 Ti","800–875","1600–1750"],["3060","775–850","1600–1750"],["3070 – 3080 Ti","775–850","1500–1700"]],
+  mem:[["3050 / 3050 Ti","GDDR6","Samsung/Hynix","12","13.5–14.0","+750 … +1000"],["3060 / 3070","GDDR6","Samsung/Hynix","14","15.5–16.0","+750 … +1000"],["3070 Ti / 3080","GDDR6","Samsung/Hynix","14","15.0–15.5","+500 … +750"],["3080 Ti","GDDR6","Samsung/Hynix","16","17.0–17.5","+500 … +750"]]}
+]}
+};
+const VC = {Samsung:"var(--sam)",Micron:"var(--mic)",Hynix:"var(--hyn)","Samsung/Hynix":"var(--sam)","Samsung/Micron":"var(--sam)"};
+const links = document.getElementById("links"), main = document.getElementById("main");
+let io = null;
+function mark(id){
+  links.querySelectorAll("button").forEach(x => {
+    const on = x.dataset.t === id; x.setAttribute("aria-current", String(on));
+    if(on){ const l = x.offsetLeft - 8, r = l + x.offsetWidth + 16; if(l < links.scrollLeft || r > links.scrollLeft + links.clientWidth) links.scrollTo({left:l}); }
+  });
+}
+function spy(){
+  if(io) io.disconnect();
+  io = new IntersectionObserver(es => { es.forEach(e => { if(e.isIntersecting) mark(e.target.id); }); }, {rootMargin:"-130px 0px -55% 0px"});
+  main.querySelectorAll("section").forEach(sec => io.observe(sec));
+  const first = main.querySelector("section"); if(first) mark(first.id);
+}
+function render(b){
+  const d = DATA[b];
+  document.body.dataset.b = b;
+  const sb = [...document.querySelectorAll(".seg button")]; sb.forEach(x => x.setAttribute("aria-pressed", String(x.dataset.b===b))); document.querySelector(".seg").style.setProperty("--k", sb.findIndex(x => x.dataset.b===b));
+  links.innerHTML = d.series.map(s=>`<button type="button" data-t="${s.id}">${s.t}</button>`).join("");
+  main.innerHTML = d.series.map((s,i)=>`
+<section id="${s.id}" class="in" style="--i:${Math.min(i,5)}">
+  <div class="sh"><h2>${s.t}</h2><span>${s.st}</span></div>
+  <div class="grid">
+    ${s.uv ? `<div><h3>Андервольт</h3><div class="scroll"><table>
+      <thead><tr><th>Видеокарта</th><th class="n">Напряжение, мВ</th><th class="n">Частота, МГц</th></tr></thead>
+      <tbody>${s.uv.map(r=>`<tr><td>${r[0]}</td><td class="n hl">${r[1]}</td><td class="n">${r[2]}</td></tr>`).join("")}</tbody>
+    </table></div></div>` : ""}
+    <div><h3>Разгон видеопамяти</h3><div class="scroll"><table class="stack">
+      <thead><tr><th>Видеокарта</th><th>Память</th><th class="n">Сток, Гбит/с</th><th class="n">Итог, Гбит/с</th>${d.tool ? `<th class="n">${d.tool}</th>` : ""}</tr></thead>
+      <tbody>${s.mem.map(r=>`<tr><td>${r[0]}</td><td data-l="Память"><span><span class="dot" style="background:${VC[r[2]]}"></span>${r[1]} · ${r[2]}</span></td><td class="n" data-l="Сток, Гбит/с">${r[3]}</td><td class="n${d.tool ? "" : " hl"}" data-l="Итог, Гбит/с">${r[4]}</td>${d.tool ? `<td class="n hl" data-l="${d.tool}">${r[5]}</td>` : ""}</tr>`).join("")}</tbody>
+    </table></div></div>
+  </div>
+</section>`).join("");
+  spy();
+  if(location.hash !== "#"+b) history.replaceState(null,"","#"+b);
+  try{ localStorage.setItem("gpuBrand", b); }catch(e){}
+}
+document.querySelector(".seg").addEventListener("click", e => { const x = e.target.closest("button"); if(x){ render(x.dataset.b); window.scrollTo({top:0}); } });
+links.addEventListener("click", e => { const x = e.target.closest("button"); if(x) document.getElementById(x.dataset.t).scrollIntoView(); });
+let start = location.hash.slice(1);
+if(!DATA[start]){ try{ start = localStorage.getItem("gpuBrand"); }catch(e){ start = null; } }
+render(DATA[start] ? start : "nvidia");
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if(DATA[h]) render(h); });
+}
+</script>
+</body>
+</html>
